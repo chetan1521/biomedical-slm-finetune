@@ -9,7 +9,7 @@
 
 # biomedical-slm-finetune
 
-> End-to-end biomedical SLM fine-tuning pipeline — LoRA/PEFT on PubMedQA + MedQA datasets → free GPU (Colab T4 / Kaggle P100) → GGUF quantization → FastAPI deployment. 100% free stack.
+> End-to-end biomedical SLM fine-tuning pipeline — LoRA/PEFT on PubMedQA + MedQA datasets → GPU (Colab T4 / Kaggle P100) → GGUF quantization → FastAPI deployment.
 
 Part of the **MedMind** open-source medical research intelligence ecosystem. The fine-tuned model powers [`medical-research-agent`](https://github.com/chetan1521/medical-research-agent).
 
@@ -19,13 +19,13 @@ Part of the **MedMind** open-source medical research intelligence ecosystem. The
 
 A personal project building a complete, reproducible pipeline to fine-tune small language models on open biomedical datasets and deploy them for medical research assistance.
 
-Covers everything: dataset prep from HuggingFace → LoRA adapter training on free GPU (Google Colab T4 or Kaggle P100 — both free) → W&B experiment tracking → GGUF quantization via llama.cpp → Dockerized FastAPI serving with an OpenAI-compatible endpoint. The produced model powers the medical-research-agent chatbot.
+Covers everything: dataset prep from HuggingFace → LoRA adapter training on GPU (Google Colab T4 or Kaggle P100 — GPU-backed) → W&B experiment tracking → GGUF quantization via llama.cpp → Dockerized FastAPI serving with an OpenAI-compatible endpoint. The produced model powers the medical-research-agent chatbot.
 
-**All datasets are free on HuggingFace. All compute is free.**
+****
 
 ---
 
-## Training Datasets (All Free, HuggingFace)
+## Training Datasets (HuggingFace)
 
 | Dataset | Size | Type | Source |
 |---|---|---|---|
@@ -67,12 +67,12 @@ Covers everything: dataset prep from HuggingFace → LoRA adapter training on fr
           └────────────────────────┬────────────────────────┘
                                    │
           ┌────────────────────────▼────────────────────────┐
-          │   STAGE 3 — LoRA Training (Free GPU)             │
+          │   STAGE 3 — LoRA Training (GPU)             │
           │                                                  │
           │   train.py                                       │
-          │   Compute: Google Colab T4 (free)                │
-          │          OR Kaggle P100 (30hr/week free)         │
-          │          OR HuggingFace Spaces ZeroGPU (free)    │
+          │   Compute: Google Colab T4                 │
+          │          OR Kaggle P100 (30 hrs/week)         │
+          │          OR HuggingFace Spaces ZeroGPU     │
           │                                                  │
           │   LoRA Config:                                   │
           │   · r=16, alpha=32, dropout=0.05                 │
@@ -87,7 +87,7 @@ Covers everything: dataset prep from HuggingFace → LoRA adapter training on fr
           │   · Scheduler: cosine with warmup (3%)           │
           │   · Batch: 4 + grad accumulation ×4 = 16         │
           │   · Epochs: 3                                    │
-          │   · Tracking: Weights & Biases (free tier)       │
+          │   · Tracking: Weights & Biases        │
           └────────────────────────┬────────────────────────┘
                                    │
           ┌────────────────────────▼────────────────────────┐
@@ -135,14 +135,14 @@ Covers everything: dataset prep from HuggingFace → LoRA adapter training on fr
           └───────────┬─────────────────────────────────┘
                       │
           ┌───────────▼─────────────────────────────────┐
-          │   STAGE 7 — Deploy (Free)                     │
+          │   STAGE 7 — Deploy                     │
           │                                               │
           │   Option A: HuggingFace Spaces                │
           │   · Gradio or FastAPI space                   │
-          │   · Free CPU (ZeroGPU for GPU bursts)         │
+          │   · CPU base + ZeroGPU for GPU bursts         │
           │                                               │
-          │   Option B: Docker → Render.com free tier     │
-          │   · 750 free hrs/month                        │
+          │   Option B: Docker → Render.com     │
+          │   · 750 hrs/month                        │
           └─────────────────────────────────────────────┘
 ```
 
@@ -150,7 +150,7 @@ Covers everything: dataset prep from HuggingFace → LoRA adapter training on fr
 
 ## Supported Base Models
 
-| Model | Size | HuggingFace ID | Free GPU Required |
+| Model | Size | HuggingFace ID | GPU Required |
 |---|---|---|---|
 | **Llama-3.2-3B-Instruct** | 3B | `meta-llama/Llama-3.2-3B-Instruct` | Colab T4 |
 | **Llama-3.2-8B-Instruct** | 8B | `meta-llama/Llama-3.2-8B-Instruct` | Kaggle P100 |
@@ -166,7 +166,7 @@ Covers everything: dataset prep from HuggingFace → LoRA adapter training on fr
 from peft import LoraConfig, TaskType
 from transformers import BitsAndBytesConfig
 
-# 4-bit base loading (QLoRA — fits on free T4)
+# 4-bit base loading (QLoRA — fits on T4)
 bnb_config = BitsAndBytesConfig(
     load_in_4bit=True,
     bnb_4bit_quant_type="nf4",
@@ -188,22 +188,21 @@ lora_config = LoraConfig(
 
 ## Full Tech Stack
 
-| Layer | Component | Technology | Cost |
+| Layer | Component | Technology
 |---|---|---|---|
-| **Training framework** | Fine-tuning | HuggingFace Transformers + PEFT | Free |
-| **PEFT method** | Adapters | LoRA + QLoRA (4-bit) | Free |
-| **Quantization (train)** | 4-bit loading | `bitsandbytes` | Free |
-| **Compute** | GPU | Google Colab T4 / Kaggle P100 / HF ZeroGPU | Free |
-| **Experiment tracking** | Metrics + artifacts | Weights & Biases (free tier) | Free |
-| **Datasets** | Training data | HuggingFace Datasets (PubMedQA, MedQA, MedMCQA) | Free |
-| **Inference quant** | GGUF format | llama.cpp | Free |
-| **Inference backend** | Python bindings | llama-cpp-python | Free |
-| **Serving** | API | FastAPI + Uvicorn (OpenAI-compatible) | Free |
-| **Model hosting** | GGUF storage | HuggingFace Hub (public repo) | Free |
-| **Demo UI** | Gradio | HuggingFace Spaces | Free |
-| **Container** | Image | Docker multi-stage | Free |
-| **Evaluation** | Metrics | HuggingFace `evaluate` (ROUGE, accuracy) | Free |
-
+| **Training framework** | Fine-tuning | HuggingFace Transformers + PEFT
+| **PEFT method** | Adapters | LoRA + QLoRA (4-bit)
+| **Quantization (train)** | 4-bit loading | `bitsandbytes`
+| **Compute** | GPU | Google Colab T4 / Kaggle P100 / HF ZeroGPU
+| **Experiment tracking** | Metrics + artifacts | Weights & Biases
+| **Datasets** | Training data | HuggingFace Datasets (PubMedQA, MedQA, MedMCQA)
+| **Inference quant** | GGUF format | llama.cpp
+| **Inference backend** | Python bindings | llama-cpp-python
+| **Serving** | API | FastAPI + Uvicorn (OpenAI-compatible)
+| **Model hosting** | GGUF storage | HuggingFace Hub (public repo)
+| **Demo UI** | Gradio | HuggingFace Spaces
+| **Container** | Image | Docker multi-stage
+| **Evaluation** | Metrics | HuggingFace `evaluate` (ROUGE, accuracy)
 ---
 
 ## Project Structure
@@ -241,14 +240,14 @@ cd biomedical-slm-finetune
 pip install -r requirements.txt
 
 cp .env.example .env
-# HF_TOKEN=           # free at huggingface.co
-# WANDB_API_KEY=      # free at wandb.ai
+# HF_TOKEN=           #
+# WANDB_API_KEY=      #
 # BASE_MODEL=meta-llama/Llama-3.2-3B-Instruct
 
 # 1. Prepare data
 python prepare_data.py --datasets pubmedqa medqa medmcqa --output data/train.jsonl
 
-# 2. Train (open train_colab.ipynb in Google Colab for free T4 GPU)
+# 2. Train (open train_colab.ipynb in Google Colab for T4 GPU)
 python train.py --config configs/llama-3.2-3b.yaml
 
 # 3. Evaluate
